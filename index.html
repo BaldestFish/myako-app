@@ -79,7 +79,8 @@ h2{font-size:21px}
 dialog .row{margin-bottom:14px}
 a{color:white;text-underline-offset:3px}
 li{margin:10px 0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
-#guideCopy{display:inline-flex;vertical-align:middle}
+button,button:focus,button:focus-visible{outline:none}
+#guideCopy{display:inline-flex;vertical-align:middle;padding:6px 12px;width:auto;min-height:0;margin-left:6px;white-space:nowrap}
 ol{padding-left:22px}
 label{flex:1;position:relative;text-align:center;background:#2b2b2b;padding:14px 0;border-radius:12px;font-size:14px}
 
@@ -152,7 +153,7 @@ footer a{white-space:nowrap;flex:none;color:inherit;padding:12px 0;text-decorati
 <b>статус доступа</b><h1 id="state" aria-live="polite">не активна</h1>
 <button id="action">3 дня бесплатно</button>
 <p id="hint">попробуй бесплатно или выбери тариф</p>
-<button id="key" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M10 10a6 6 0 1 1 4 4l-3 3H8v3H5v2H2v-4z"/><circle cx="17" cy="7" r="1"/></svg><span id="copyText">скопировать ключ</span></button>
+<button id="key" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M10 10a6 6 0 1 1 4 4l-3 3H8v3H5v2H2v-4z"/><circle cx="17" cy="7" r="1"/></svg><span id="copyText">скопировать ссылку подписки</span></button>
 </section>
 <div class="tools"><button id="gear"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14z"/></svg>инструкция</button><button id="support"><svg viewBox="0 0 24 24"><path d="M4 20v-4a9 8 0 1 1 5 3zM8 11h.1m3.9 0h.1m3.9 0h.1"/></svg>поддержка</button></div>
 <section id="tariff">
@@ -193,7 +194,7 @@ footer a{white-space:nowrap;flex:none;color:inherit;padding:12px 0;text-decorati
 <dialog id="guide" aria-labelledby="guideTitle">
 <div class="row"><h2 id="guideTitle">как подключиться</h2><button class="icon" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div>
 <div class="row" id="os"><button>ios</button><button>android</button><button>пк / mac</button></div>
-<ol><li><a id="download" href="https://apps.apple.com/app/id6504287215" target="_blank" rel="noopener">установить happ</a></li><li><button class="gray" id="guideCopy" aria-live="polite">скопировать ключ</button></li><li id="instruction">в happ нажми «+» → «из буфера обмена», затем нажми кнопку подключения.</li></ol>
+<ol><li><a id="download" href="https://apps.apple.com/app/id6504287215" target="_blank" rel="noopener">установить happ</a></li><li><button class="gray" id="guideCopy" aria-live="polite">скопировать ссылку подписки</button></li><li id="instruction">в happ нажми «+» → «из буфера обмена», затем нажми кнопку подключения.</li></ol>
 
 </dialog>
 
@@ -201,10 +202,9 @@ footer a{white-space:nowrap;flex:none;color:inherit;padding:12px 0;text-decorati
 <script>
 const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;
-const config={api:'',support:'',bot:''};
-const demo=!config.api;
+const config={api:'/myako',support:'https://t.me/myakoSupportBot',bot:''};
+
 const user=tg?.initDataUnsafe?.user?.id;
-const storageKey='myako.preview.'+(user||'guest');
 let account,busy=false,timer,reset;
 function notice(message){
   const out=$('msg');
@@ -213,16 +213,6 @@ function notice(message){
   clearTimeout(timer);
   timer=setTimeout(()=>out.textContent='',2600);
 }
-function preview(){
-  let end;
-  try { end=localStorage.getItem(storageKey); } catch {}
-  return {expiresAt:end,trialUsed:!!end,bonusDays:0,
-    referralUrl:'https://myako.example/?start=ref_'+(tg?.initDataUnsafe?.user?.id||'guest'),
-    key:'vless://00000000-0000-4000-8000-000000000000@pl.myako.example:443?security=reality&type=tcp#myako-demo',
-    network:{location:'польша',online:true,ping:28,limit:3,protocol:'vless reality'}};
-}
-// POST /state и /trial возвращают объект по схеме preview(), /pay возвращает {url}.
-// сервер проверяет подпись и срок initData, однократность trial и цену по days.
 async function request(action,params={}){
   if(!tg?.initData) throw Error();
   const url=new URL(config.api+'/'+action,location.origin);
@@ -231,8 +221,8 @@ async function request(action,params={}){
   const timeout=setTimeout(()=>controller.abort(),12000);
   try{
     const response=await fetch(url,{method:'POST',cache:'no-store',redirect:'error',
-      headers:{'Content-Type':'application/json'},signal:controller.signal,
-      body:JSON.stringify({...params,initData:tg.initData})});
+      headers:{'Content-Type':'application/json','X-Telegram-Init-Data':tg.initData},signal:controller.signal,
+      body:JSON.stringify(params)});
     if(!response.ok) throw Error();
     return await response.json();
   }finally{clearTimeout(timeout)}
@@ -248,11 +238,11 @@ function render(data){
   $('state').classList.toggle('live',active());
   $('state').textContent=active()?'активна':'не активна';
   $('action').textContent=active()||data.trialUsed?'Продлить':'3 дня бесплатно';
-  $('hint').textContent=active()?(demo||data.isTrial?'пробный доступ · осталось '+days:'доступ до '+new Date(data.expiresAt).toLocaleDateString('ru-RU')):data.trialUsed?'Выбери тариф для подключения':'Попробуй бесплатно или выбери тариф';
+  $('hint').textContent=active()?(data.isTrial?'пробный доступ · осталось '+days:'доступ до '+new Date(data.expiresAt).toLocaleDateString('ru-RU')):data.trialUsed?'пробные 3 дня уже были использованы, выбери тариф':'Попробуй бесплатно или выбери тариф';
 }
 async function refresh(){
   if(busy||document.hidden)return;
-  if(demo)return render(preview());
+
   busy=true;
   try{render(await request('state'))}
   catch{notice('Не удалось обновить статус')}
@@ -261,14 +251,17 @@ async function refresh(){
 $('action').onclick=async()=>{
   if(busy)return;
   if(!account)return refresh();
-  if(active()||account.trialUsed)return focusTariff();
+  if(active()||account.trialUsed){if(account.trialUsed)notice('пробные 3 дня уже были использованы');return focusTariff()}
   busy=true;
   try{
-    if(demo){
-      const expiresAt=new Date(Date.now()+72*3600000).toISOString();
-      try{localStorage.setItem(storageKey,expiresAt)}catch{}
-      render({...account,expiresAt,trialUsed:true});
-    }else render(await request('trial'));
+    const result=await request('trial');
+    if(result.reason){
+      render(await request('state'));
+      notice(result.reason==='used'?'пробные 3 дня уже были использованы':'подписка уже активна');
+      return focusTariff();
+    }
+    render(result);
+    notice('доступ на 3 дня активирован, скопируй ссылку подписки');
   }catch{notice('Не удалось активировать доступ')}
   finally{busy=false}
 };
@@ -290,11 +283,11 @@ async function copy(value){
 }
 $('guideCopy').onclick=$('key').onclick=async()=>{
   if(!active())return notice('Сначала активируй доступ');
-  if(!account.key)return notice('Ключ пока недоступен');
+  if(!account.key)return notice('ссылка пока недоступна');
   if(await copy(account.key)){
-    $('guideCopy').textContent=$('copyText').textContent='✓ ключ скопирован';
+    $('guideCopy').textContent=$('copyText').textContent='✓ ссылка скопирована';
     clearTimeout(reset);
-    reset=setTimeout(()=>$('guideCopy').textContent=$('copyText').textContent='скопировать ключ',2300);
+    reset=setTimeout(()=>$('guideCopy').textContent=$('copyText').textContent='скопировать ссылку подписки',2300);
   }
 };
 function referral(){
@@ -333,18 +326,18 @@ for(const dialog of document.querySelectorAll('dialog')){
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss(dialog);
   }};
 }
-const links=['https://apps.apple.com/app/id6504287215','https://play.google.com/store/apps/details?id=com.happproxy','https://github.com/2dust/v2rayN/releases/latest'];
+const links=['https://apps.apple.com/app/id6504287215','https://play.google.com/store/apps/details?id=com.happproxy','https://github.com/2dust/v2rayN/releases'];
 const tabs=[...$('os').children];
 tabs.forEach((tab,i)=>tab.onclick=()=>{
   tabs.forEach(t=>{t.className=t===tab?'white':'gray';t.setAttribute('aria-pressed',t===tab)});
   $('download').href=links[i];
   $('download').textContent=i===2?'Скачать v2rayN':'Установить Happ';
   $('instruction').textContent=i===2
-    ? 'в v2rayn вставь ключ из буфера обмена, выбери сервер и включи системный прокси (или режим tun для игр и discord).'
+    ? 'в v2rayn добавь ссылку в подписки и обнови их, выбери сервер и включи системный прокси (или режим tun для игр и discord).'
     : 'в happ нажми «+» → «из буфера обмена», затем нажми кнопку подключения.';
 });
 tabs[/android/i.test(navigator.userAgent)?1:/iphone|ipad/i.test(navigator.userAgent)?0:2].click();
-$('download').onclick=e=>{if(tg?.platform && tg.platform!=='unknown' && tg.isVersionAtLeast('6.1')){e.preventDefault();tg.openLink($('download').href)}};
+$('download').onclick=e=>{if(tg?.platform && tg.platform!=='unknown' && tg.isVersionAtLeast?.('6.1') && typeof tg.openLink==='function'){try{tg.openLink(e.currentTarget.href);e.preventDefault()}catch{/* fallback to target=_blank */}}};
 $('support').onclick=()=>config.support?telegram(config.support):notice('Адрес поддержки пока не указан');
 const rates=$('rates'),slider=$('slider'),rail=$('rail');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -438,7 +431,7 @@ rates.onsubmit=async e=>{
   const params={plan:plans[tier].name,days:months[selected]*30,extraDevices:extra,method:rates.querySelector('[data-method][aria-pressed="true"]').dataset.method};
   $('pay').disabled=true;
   try{
-    if(config.api){
+    if(config.payApi){
       const result=await request('pay',params);
       const url=new URL(result.url);
       if(url.protocol!=='https:')throw Error();
@@ -460,7 +453,7 @@ if(tg){
 }
 refresh();
 document.addEventListener('visibilitychange',refresh);
-setInterval(()=>{if(!demo)refresh();else if(account)render(account)},30000);
+setInterval(refresh,30000);
 </script>
 </body>
 </html>
