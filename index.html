@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>myako vpn</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#000;color:#fff;font:15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:420px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+header,section,button,dialog{background:#161616;color:#fff;border:0;border-radius:18px}
+header,.row,button,.mark,.title{display:flex;align-items:center;gap:8px}
+header{margin:0 -6px;padding:6px 9px 6px 15px;border-radius:16px;font-size:26px;font-weight:800;letter-spacing:-1.3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cat{width:31px;height:31px}
+button{justify-content:center;cursor:pointer;font-family:inherit;font-weight:600;font-size:15px;min-height:46px;padding:0 10px;border-radius:12px;width:100%}
+:root{--motion:cubic-bezier(0.22,1,0.36,1)}
+button,label{transition:all .2s ease}
+button:active,label:active{transform:scale(.975);filter:brightness(1.08)}
+@keyframes reveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+main>*{animation:reveal .45s var(--motion) backwards}
+main>:nth-child(2){animation-delay:50ms}
+main>:nth-child(3){animation-delay:100ms}
+main>:nth-child(4){animation-delay:150ms}
+main>:nth-child(5){animation-delay:200ms}
+@keyframes breathe{0%,100%{text-shadow:0 0 7px #ffffff12}50%{text-shadow:0 0 14px #ffffff50}}
+#state.live{animation:breathe 4s ease-in-out infinite}
+button:disabled{opacity:.55}
+:focus-visible{outline:2px solid #9e9e9e;outline-offset:2px}
+.icon{width:46px;flex:none;margin-left:auto}
+#gear svg{width:24px;height:24px}
+section{padding:9px}
+button.white,#action{
+  background:linear-gradient(180deg, #3a3a3e 0%, #262629 100%);
+  color:#f0f0f2;
+  border-top:1px solid #525258;
+  box-shadow:0 3px 8px #0004;
+}
+#key,.tools button,button.gray{
+  background:#1f1f23;
+  border:1px solid #2f2f35;
+  box-shadow:inset 0 1px 0 #ffffff08,0 3px 8px #0005;
+}
+#status{background:#161616;border:1px solid #2c2c2c;color:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:18px 15px;border-radius:20px}
+#status b{font-size:14px;grid-column:1/-1}
+h1,h2,p{margin:0}
+h1{font-size:clamp(21px,6.1vw,26px);letter-spacing:-.8px;line-height:1.15}
+#action{border-radius:50px;font-size:13px;width:auto;min-height:40px;padding:0 13px}
+p,.price{font-size:13px;color:#9e9e9e}
+#hint{margin:0;grid-column:1/-1;color:#9e9e9e;font-size:12px}
+#key{grid-column:1/-1;margin-top:12px;border-radius:12px;min-height:48px}
+.title{padding:4px 4px 0;font-weight:600}
+.mark{width:30px;height:30px;justify-content:center;background:#292929;border-radius:50%;flex:none}
+.mark svg{width:18px;height:18px}
+.price{margin-left:auto;font-weight:400;white-space:nowrap}
+section>p{margin:2px 6px 14px 42px;line-height:1.4}
+.tags{margin:0 4px 14px}
+.tags span{background:#2b2b2b}
+.tags span{padding:7px 10px;font-size:13px;color:#ddd;border-radius:9px}
+#share{font-weight:500}
+dialog{width:min(94%,400px);padding:18px;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@keyframes rise{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
+@keyframes shade{from{opacity:0}to{opacity:1}}
+dialog[open]{animation:rise .36s var(--motion)}
+dialog[open]::backdrop{animation:shade .32s var(--motion)}
+@keyframes lower{to{opacity:0;transform:translateY(100%)}}
+@keyframes clearShade{to{opacity:0}}
+dialog[open].closing{animation:lower .22s ease-in forwards;pointer-events:none}
+dialog[open].closing::backdrop{animation:clearShade .22s ease-in forwards}
+@media(prefers-reduced-motion:reduce){
+  main>*,#state.live,dialog[open],dialog[open]::backdrop{animation:none!important}
+  button,label{transition:none}
+  button:active,label:active{transform:none}
+}
+
+h2{font-size:21px}
+dialog .row{margin-bottom:14px}
+a{color:white;text-underline-offset:3px}
+li{margin:10px 0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#guideCopy{display:inline-flex;vertical-align:middle}
+ol{padding-left:22px}
+label{flex:1;position:relative;text-align:center;background:#2b2b2b;padding:14px 0;border-radius:12px;font-size:14px}
+
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+
+label:focus-within{outline:2px solid #9e9e9e}
+output{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#fff;color:#000;width:max-content;max-width:90%;padding:12px 16px;border-radius:12px;text-align:center;pointer-events:none}
+output:empty{display:none}
+@media(max-width:355px){main{padding-inline:11px}.title{font-size:14px}.price{font-size:12px}#status{padding:14px 11px}#action{padding:0 10px;font-size:12px}}
+body,button,dialog{text-transform:lowercase}
+header{background:none;margin:0;padding:7px 2px 3px}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tools button{font-size:14px;font-weight:500;padding:0 4px}
+.tools svg{width:17px}
+#status b,.price{font:12px monospace;color:#9e9e9e}
+#status h1{font-size:clamp(23px,7vw,30px)}
+section:not(#status){background:none;border-radius:0;border-top:1px solid #292929;padding:16px 0 0}
+main>:nth-child(6){animation-delay:250ms}
+footer{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;color:#9e9e9e;font-size:clamp(11px,3.3vw,13px);white-space:nowrap}
+footer a{white-space:nowrap;flex:none;color:inherit;padding:12px 0;text-decoration:none}
+
+
+
+#os button{padding:0 3px;white-space:nowrap}
+.tags{flex-wrap:wrap}
+.tags span{padding-inline:8px}
+
+#status :is(h1,#hint){margin-left:0;padding-left:0;justify-self:start}
+#tariff .price{font-family:inherit;font-weight:600;font-size:19px;color:#f0f0f2}
+#tariff .tags{margin-bottom:4px}
+#slider{--pos:50%;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding:20px 0 15px;border-radius:12px}
+#rail{height:4px;background:#38383e;position:relative;margin:0 16.6667%;border-radius:8px}
+#rail:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--pos);background:#aaaab1;border-radius:8px;transition:width .3s var(--motion)}
+#rail i,#rail b{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:11px;height:11px;background:#5d5d64;border:2px solid #939398;border-radius:50%}
+#rail i:nth-child(2){left:50%}
+#rail i:nth-child(3){left:100%}
+#rail b{left:var(--pos);width:22px;height:22px;background:linear-gradient(#efeff1,#aaaab0);border:3px solid #44444a;box-shadow:0 2px 6px #0009;transition:left .3s var(--motion)}
+#slider.drag #rail b,#slider.drag #rail:before{transition:none}
+.ticks{display:grid;grid-template-columns:repeat(3,1fr);margin-top:17px;font-size:clamp(11px,3.3vw,13px);text-align:center;color:#9e9e9e}
+.ticks span{transition:color .2s ease}
+.ticks .selected{color:#f0f0f2;font-weight:600}
+.methods{margin-bottom:10px}
+.methods button{min-height:42px;font-weight:400;background:#1f1f23;border:1px solid #2f2f35;color:#aaaab0;padding:12px 0;font-size:13px}
+.methods button[aria-pressed="true"]{background:linear-gradient(#39393e,#29292d);border-color:#66666d;color:#f0f0f2}
+@media(prefers-reduced-motion:reduce){#rail b,#rail:before,.ticks span{transition:none}}
+
+.tiers{margin:0 0 12px}
+.tiers button,.extras button{background:#1f1f23;border:1px solid #2f2f35;min-height:42px;font-size:14px;color:#aaaab0}
+.tiers button[aria-pressed=true]{background:linear-gradient(#3a3a3e,#262629);border-color:#66666d;color:#f0f0f2}
+#tariff .tags{margin-inline:0;gap:6px;flex-wrap:nowrap}
+#tariff .tags span{font-size:clamp(11px,3.2vw,13px);padding:7px 6px;text-align:center;flex:auto}
+.extras{margin:0 0 14px;padding-top:12px;border-top:1px solid #292929;font-size:14px}
+.extras span{margin-right:auto}
+.extras small{color:#9e9e9e;display:inline-block;font-size:12px}
+.extras button{width:42px;flex:none;font-size:20px;color:#eee}
+.extras b{width:22px;text-align:center;font-variant-numeric:tabular-nums}
+#pay svg{width:16px}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="cat" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 3Q2 1 4 2L12 8Q16 7 20 8L28 2Q30 1 30 3L29 16Q32 26 16 30Q0 26 3 16Z"/><path stroke="#161616" stroke-width="2.8" d="m8 17 4 2m12-2-4 2m-5 4h2"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20v-1a7 5 0 0 1 14 0v1zm14-15a3 3 0 0 1 0 6m2 4q4 1 4 5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+</svg>
+<main>
+<header><svg class="cat"><use href="#cat"/></svg>myako
+</header>
+<section id="status">
+<b>статус доступа</b><h1 id="state" aria-live="polite">не активна</h1>
+<button id="action">3 дня бесплатно</button>
+<p id="hint">попробуй бесплатно или выбери тариф</p>
+<button id="key" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M10 10a6 6 0 1 1 4 4l-3 3H8v3H5v2H2v-4z"/><circle cx="17" cy="7" r="1"/></svg><span id="copyText">скопировать ключ</span></button>
+</section>
+<div class="tools"><button id="gear"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14z"/></svg>инструкция</button><button id="support"><svg viewBox="0 0 24 24"><path d="M4 20v-4a9 8 0 1 1 5 3zM8 11h.1m3.9 0h.1m3.9 0h.1"/></svg>поддержка</button></div>
+<section id="tariff">
+<div class="title"><span class="mark"><svg><use href="#cat"/></svg></span><span id="planName">myako · deep</span><span class="price" id="price">209 ₽</span></div>
+<p>vless reality</p>
+<div class="row tiers" id="tiers" role="group" aria-label="тариф">
+<button type="button" aria-pressed="false">echo</button>
+<button type="button" aria-pressed="true">deep</button>
+<button type="button" aria-pressed="false">quiet</button>
+</div>
+<div class="row tags"><span id="devices">всего устройств: 3</span><span id="speed">скорость: до 1 гбит/с</span></div>
+<form id="rates">
+<div id="slider" role="slider" tabindex="0" aria-label="срок подписки" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-valuetext="3 месяца">
+<div id="rail"><i></i><i></i><i></i><b></b></div>
+<div class="ticks"><span>1 мес</span><span class="selected">3 мес (−13%)</span><span>6 мес (−20%)</span></div>
+</div>
+<div class="row extras">
+<span>доп. устройства <small>(+15 ₽/мес)</small></span>
+<button id="minus" type="button" aria-label="убрать устройство" disabled>−</button>
+<b id="count" aria-live="polite">0</b>
+<button id="plus" type="button" aria-label="добавить устройство">+</button>
+</div>
+<div class="row methods" role="group" aria-label="способ оплаты">
+<button type="button" aria-pressed="true" data-method="rub">карта рф / сбп</button>
+<button type="button" aria-pressed="false" data-method="ton">tonkeeper</button>
+</div>
+<button id="pay" class="white" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 2 4 14h7l-1 8 10-13h-7z"/></svg><span id="total">оплатить · 209 ₽</span></button>
+</form>
+</section>
+<section>
+<div class="title"><span class="mark"><svg><use href="#people"/></svg></span>+7 дней за друга</div>
+<p>пригласите друзей в myako и получите неделю доступа за каждого</p>
+<div class="row"><button id="share" class="gray"><svg viewBox="0 0 24 24"><path fill="currentColor" d="m14 4 8 7-8 7v-4Q6 13 2 20 2 8 14 8Z"/></svg>поделиться</button>
+<button class="icon gray" id="ref" aria-label="Скопировать ссылку"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M6 15H5q-2 0-2-2V5q0-2 2-2h8q2 0 2 2v1"/></svg></button></div>
+</section>
+<footer><a href="https://telegra.ph/Polzovatelskoe-soglashen-12-12" target="_blank" rel="noopener noreferrer">соглашение</a> · <a href="https://telegra.ph/Politika-konfidencialnosti-12-12-40" target="_blank" rel="noopener noreferrer">конфиденциальность</a></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="row"><h2 id="guideTitle">как подключиться</h2><button class="icon" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div>
+<div class="row" id="os"><button>ios</button><button>android</button><button>пк / mac</button></div>
+<ol><li><a id="download" href="https://apps.apple.com/app/id6504287215" target="_blank" rel="noopener">установить happ</a></li><li><button class="gray" id="guideCopy" aria-live="polite">скопировать ключ</button></li><li id="instruction">в happ нажми «+» → «из буфера обмена», затем нажми кнопку подключения.</li></ol>
+
+</dialog>
+
+<output id="msg"></output>
+<script>
+const $=id=>document.getElementById(id);
+const tg=window.Telegram?.WebApp;
+const config={api:'',support:'',bot:''};
+const demo=!config.api;
+const user=tg?.initDataUnsafe?.user?.id;
+const storageKey='myako.preview.'+(user||'guest');
+let account,busy=false,timer,reset;
+function notice(message){
+  const out=$('msg');
+  (document.querySelector('dialog[open]')||document.body).append(out);
+  out.textContent=message;
+  clearTimeout(timer);
+  timer=setTimeout(()=>out.textContent='',2600);
+}
+function preview(){
+  let end;
+  try { end=localStorage.getItem(storageKey); } catch {}
+  return {expiresAt:end,trialUsed:!!end,bonusDays:0,
+    referralUrl:'https://myako.example/?start=ref_'+(tg?.initDataUnsafe?.user?.id||'guest'),
+    key:'vless://00000000-0000-4000-8000-000000000000@pl.myako.example:443?security=reality&type=tcp#myako-demo',
+    network:{location:'польша',online:true,ping:28,limit:3,protocol:'vless reality'}};
+}
+// POST /state и /trial возвращают объект по схеме preview(), /pay возвращает {url}.
+// сервер проверяет подпись и срок initData, однократность trial и цену по days.
+async function request(action,params={}){
+  if(!tg?.initData) throw Error();
+  const url=new URL(config.api+'/'+action,location.origin);
+  if(url.origin!==location.origin) throw Error();
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try{
+    const response=await fetch(url,{method:'POST',cache:'no-store',redirect:'error',
+      headers:{'Content-Type':'application/json'},signal:controller.signal,
+      body:JSON.stringify({...params,initData:tg.initData})});
+    if(!response.ok) throw Error();
+    return await response.json();
+  }finally{clearTimeout(timeout)}
+}
+
+
+function active(){return Date.parse(account?.expiresAt)>Date.now()}
+function render(data){
+  account=data;
+  const n=Math.ceil((Date.parse(data.expiresAt)-Date.now())/86400000);
+  const unit=new Intl.PluralRules('ru').select(n);
+  const days=n+' '+({one:'день',few:'дня',many:'дней'}[unit]||'дней');
+  $('state').classList.toggle('live',active());
+  $('state').textContent=active()?'активна':'не активна';
+  $('action').textContent=active()||data.trialUsed?'Продлить':'3 дня бесплатно';
+  $('hint').textContent=active()?(demo||data.isTrial?'пробный доступ · осталось '+days:'доступ до '+new Date(data.expiresAt).toLocaleDateString('ru-RU')):data.trialUsed?'Выбери тариф для подключения':'Попробуй бесплатно или выбери тариф';
+}
+async function refresh(){
+  if(busy||document.hidden)return;
+  if(demo)return render(preview());
+  busy=true;
+  try{render(await request('state'))}
+  catch{notice('Не удалось обновить статус')}
+  finally{busy=false}
+}
+$('action').onclick=async()=>{
+  if(busy)return;
+  if(!account)return refresh();
+  if(active()||account.trialUsed)return focusTariff();
+  busy=true;
+  try{
+    if(demo){
+      const expiresAt=new Date(Date.now()+72*3600000).toISOString();
+      try{localStorage.setItem(storageKey,expiresAt)}catch{}
+      render({...account,expiresAt,trialUsed:true});
+    }else render(await request('trial'));
+  }catch{notice('Не удалось активировать доступ')}
+  finally{busy=false}
+};
+async function copy(value){
+  try{await navigator.clipboard.writeText(value)}
+  catch{
+    const field=document.createElement('textarea');
+    field.value=value;
+    field.style.position='fixed';
+    field.style.top='0';
+    (document.querySelector('dialog[open]')||document.body).append(field);
+    field.select();
+    try{if(!document.execCommand('copy'))throw Error()}
+    catch{window.prompt('Скопируй вручную',value);return false}
+    finally{field.remove()}
+  }
+  if(tg?.isVersionAtLeast('6.1'))tg.HapticFeedback?.notificationOccurred('success');
+  return true;
+}
+$('guideCopy').onclick=$('key').onclick=async()=>{
+  if(!active())return notice('Сначала активируй доступ');
+  if(!account.key)return notice('Ключ пока недоступен');
+  if(await copy(account.key)){
+    $('guideCopy').textContent=$('copyText').textContent='✓ ключ скопирован';
+    clearTimeout(reset);
+    reset=setTimeout(()=>$('guideCopy').textContent=$('copyText').textContent='скопировать ключ',2300);
+  }
+};
+function referral(){
+  return config.bot&&user?'https://t.me/'+config.bot+'?start=ref_'+user:account?.referralUrl;
+}
+$('ref').onclick=async()=>{
+  const link=referral();
+  if(!link)return notice('Ссылка пока недоступна');
+  if(await copy(link))notice(link.includes('myako.example')?'Демо-ссылка скопирована':'Ссылка скопирована');
+};
+function telegram(url){
+  if(tg?.platform&&tg.platform!=='unknown'&&tg.isVersionAtLeast('6.1'))tg.openTelegramLink(url);
+  else location.assign(url);
+}
+$('share').onclick=()=>{
+  const link=referral();
+  if(!link)return notice('Ссылка пока недоступна');
+  telegram('https://t.me/share/url?'+new URLSearchParams({url:link,text:'Попробуй myako VPN'}));
+};
+$('gear').onclick=()=>$('guide').showModal();
+
+function dismiss(dialog){
+  if(!dialog.open||dialog.classList.contains('closing'))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return dialog.close();
+  dialog.classList.add('closing');
+  setTimeout(()=>{
+    dialog.close();
+    dialog.classList.remove('closing');
+  },220);
+}
+for(const dialog of document.querySelectorAll('dialog')){
+  dialog.oncancel=e=>{e.preventDefault();dismiss(dialog)};
+  dialog.querySelector('.icon').onclick=()=>dismiss(dialog);
+  dialog.onclick=e=>{if(e.target===dialog){
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss(dialog);
+  }};
+}
+const links=['https://apps.apple.com/app/id6504287215','https://play.google.com/store/apps/details?id=com.happproxy','https://github.com/2dust/v2rayN/releases/latest'];
+const tabs=[...$('os').children];
+tabs.forEach((tab,i)=>tab.onclick=()=>{
+  tabs.forEach(t=>{t.className=t===tab?'white':'gray';t.setAttribute('aria-pressed',t===tab)});
+  $('download').href=links[i];
+  $('download').textContent=i===2?'Скачать v2rayN':'Установить Happ';
+  $('instruction').textContent=i===2
+    ? 'в v2rayn вставь ключ из буфера обмена, выбери сервер и включи системный прокси (или режим tun для игр и discord).'
+    : 'в happ нажми «+» → «из буфера обмена», затем нажми кнопку подключения.';
+});
+tabs[/android/i.test(navigator.userAgent)?1:/iphone|ipad/i.test(navigator.userAgent)?0:2].click();
+$('download').onclick=e=>{if(tg?.platform && tg.platform!=='unknown' && tg.isVersionAtLeast('6.1')){e.preventDefault();tg.openLink($('download').href)}};
+$('support').onclick=()=>config.support?telegram(config.support):notice('Адрес поддержки пока не указан');
+const rates=$('rates'),slider=$('slider'),rail=$('rail');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const plans=[
+  {name:'echo',devices:2,speed:'300 мбит/с',prices:[49,129,239]},
+  {name:'deep',devices:3,speed:'1 гбит/с',prices:[79,209,379]},
+  {name:'quiet',devices:5,speed:'10 гбит/с',prices:[99,259,479]}
+];
+const months=[1,3,6];
+let tier=1,selected=1,extra=0,pointer=null;
+const tierButtons=[...$('tiers').children];
+tierButtons.forEach((button,index)=>button.onclick=()=>{
+  if(index===tier)return;
+  tier=index;
+  updateSubscription();
+});
+function changeExtra(delta){
+  const next=Math.max(0,Math.min(5,extra+delta));
+  if(extra===next)return;
+  extra=next;
+  updateSubscription();
+}
+$('minus').onclick=()=>changeExtra(-1);
+$('plus').onclick=()=>changeExtra(1);
+function selectPlan(index){
+  if(selected===index)return;
+  selected=index;
+  updateSubscription();
+}
+function updateSubscription(){
+  const plan=plans[tier];
+  const sum=(plan.prices[selected]+extra*15*months[selected])+' ₽';
+  tierButtons.forEach((button,i)=>button.setAttribute('aria-pressed',i===tier));
+  slider.querySelectorAll('.ticks span').forEach((el,i)=>el.classList.toggle('selected',i===selected));
+  slider.setAttribute('aria-valuenow',selected);
+  slider.setAttribute('aria-valuetext',['1 месяц','3 месяца','6 месяцев'][selected]);
+  $('minus').disabled=extra===0;
+  $('plus').disabled=extra===5;
+  const fields={planName:'myako · '+plan.name,price:sum,count:String(extra),
+    devices:'всего устройств: '+(plan.devices+extra),speed:'скорость: до '+plan.speed,total:'оплатить · '+sum};
+  for(const [id,value] of Object.entries(fields)){
+    const el=$(id);
+    if(el.textContent===value)continue;
+    el.textContent=value;
+    if(!reduceMotion.matches)el.animate?.([{opacity:.42},{opacity:1}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+  }
+  if(tg?.isVersionAtLeast('6.1'))tg.HapticFeedback?.selectionChanged();
+}
+function snap(index){
+  slider.classList.remove('drag');
+  slider.style.setProperty('--pos',index*50+'%');
+  selectPlan(index);
+}
+function movePlan(e){
+  if(e.pointerId!==pointer)return;
+  const rect=rail.getBoundingClientRect();
+  const fraction=Math.min(1,Math.max(0,(e.clientX-rect.left)/rect.width));
+  slider.classList.add('drag');
+  slider.style.setProperty('--pos',fraction*100+'%');
+  selectPlan(Math.round(fraction*2));
+}
+slider.onpointerdown=e=>{
+  if(pointer!==null||e.button!==0)return;
+  pointer=e.pointerId;
+  slider.setPointerCapture(pointer);
+  const rect=rail.getBoundingClientRect();
+  snap(Math.max(0,Math.min(2,Math.round(2*(e.clientX-rect.left)/rect.width))));
+};
+slider.onpointermove=movePlan;
+slider.onlostpointercapture=slider.onpointercancel=slider.onpointerup=e=>{
+  if(e.pointerId!==pointer)return;
+  pointer=null;
+  snap(selected);
+};
+slider.onkeydown=e=>{
+  const keys={ArrowRight:selected+1,ArrowUp:selected+1,ArrowLeft:selected-1,ArrowDown:selected-1,Home:0,End:2};
+  if(!Object.hasOwn(keys,e.key))return;
+  e.preventDefault();
+  snap(Math.min(2,Math.max(0,keys[e.key])));
+};
+function focusTariff(){
+  slider.focus({preventScroll:true});
+  $('tariff').scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'});
+}
+const paymentButtons=rates.querySelectorAll('[data-method]');
+paymentButtons.forEach(button=>button.onclick=()=>{
+  paymentButtons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+});
+rates.onsubmit=async e=>{
+  e.preventDefault();
+  const params={plan:plans[tier].name,days:months[selected]*30,extraDevices:extra,method:rates.querySelector('[data-method][aria-pressed="true"]').dataset.method};
+  $('pay').disabled=true;
+  try{
+    if(config.api){
+      const result=await request('pay',params);
+      const url=new URL(result.url);
+      if(url.protocol!=='https:')throw Error();
+      tg.openLink(url.href);
+      
+    }else if(tg?.platform&&tg.platform!=='unknown'&&!tg.initData){
+      // Telegram reply keyboard. Сервер определяет цену по периоду.
+      tg.sendData(JSON.stringify({action:'pay',...params}));
+    }else notice('оплата пока не подключена');
+  }catch{notice('Не удалось открыть оплату')}
+  finally{$('pay').disabled=false}
+};
+if(tg){
+  tg.ready();
+  tg.expand();
+  if(tg.isVersionAtLeast('6.1'))tg.setBackgroundColor('#000000');
+  if(tg.isVersionAtLeast('6.9'))tg.setHeaderColor('#000000');
+  tg.onEvent('activated',refresh);
+}
+refresh();
+document.addEventListener('visibilitychange',refresh);
+setInterval(()=>{if(!demo)refresh();else if(account)render(account)},30000);
+</script>
+</body>
+</html>
