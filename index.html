@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>myako vpn</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://45.140.204.77:8443/myako/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#000;color:#fff;font:15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
@@ -49,6 +49,7 @@ h1{font-size:clamp(21px,6.1vw,26px);letter-spacing:-.8px;line-height:1.15}
 #action{border-radius:50px;font-size:13px;width:auto;min-height:40px;padding:0 13px}
 p,.price{font-size:13px;color:#9e9e9e}
 #hint{margin:0;grid-column:1/-1;color:#9e9e9e;font-size:12px}
+[hidden]{display:none!important}
 #key{grid-column:1/-1;margin-top:12px;border-radius:12px;min-height:48px}
 .title{padding:4px 4px 0;font-weight:600}
 .mark{width:30px;height:30px;justify-content:center;background:#292929;border-radius:50%;flex:none}
@@ -150,13 +151,13 @@ footer a{white-space:nowrap;flex:none;color:inherit;padding:12px 0;text-decorati
 <header><svg class="cat"><use href="#cat"/></svg>myako
 </header>
 <section id="status">
-<b>статус доступа</b><h1 id="state" aria-live="polite">не активна</h1>
-<button id="action">3 дня бесплатно</button>
-<p id="hint">попробуй бесплатно или выбери тариф</p>
+<b>статус доступа</b><h1 id="state" aria-live="polite">проверяем доступ</h1>
+<button id="action" hidden>3 дня бесплатно</button>
+<p id="hint"></p>
 <button id="key" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M10 10a6 6 0 1 1 4 4l-3 3H8v3H5v2H2v-4z"/><circle cx="17" cy="7" r="1"/></svg><span id="copyText">скопировать ссылку подписки</span></button>
 </section>
 <div class="tools"><button id="gear"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14z"/></svg>инструкция</button><button id="support"><svg viewBox="0 0 24 24"><path d="M4 20v-4a9 8 0 1 1 5 3zM8 11h.1m3.9 0h.1m3.9 0h.1"/></svg>поддержка</button></div>
-<section id="tariff">
+<section id="tariff" hidden>
 <div class="title"><span class="mark"><svg><use href="#cat"/></svg></span><span id="planName">myako · deep</span><span class="price" id="price">209 ₽</span></div>
 <p>vless reality</p>
 <div class="row tiers" id="tiers" role="group" aria-label="тариф">
@@ -216,37 +217,42 @@ function notice(message){
 }
 async function request(action,params={}){
   if(!tg?.initData) throw Error();
-  const url=new URL(config.api+'/'+action,location.origin);
-  if(url.origin!==location.origin) throw Error();
+  const url=new URL(action==='state'?'/api/me':config.api+'/'+action,'https://45.140.204.77:8443');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),12000);
   try{
     const response=await fetch(url,{method:'POST',cache:'no-store',redirect:'error',
       headers:{'Content-Type':'application/json','X-Telegram-Init-Data':tg.initData},signal:controller.signal,
       body:JSON.stringify(params)});
-    if(!response.ok) throw Error();
+    if(!response.ok) throw Error(String(response.status));
     return await response.json();
   }finally{clearTimeout(timeout)}
 }
 
 
-function active(){return Date.parse(account?.expiresAt)>Date.now()}
+function active(){return account?.active===true}
 function render(data){
   account=data;
-  const n=Math.ceil((Date.parse(data.expiresAt)-Date.now())/86400000);
+  const vip=active()&&data.isVip;
+  const n=vip?0:Math.ceil((Date.parse(data.expiresAt)-Date.now())/86400000);
   const unit=new Intl.PluralRules('ru').select(n);
   const days=n+' '+({one:'день',few:'дня',many:'дней'}[unit]||'дней');
   $('state').classList.toggle('live',active());
-  $('state').textContent=active()?'активна':'не активна';
+  $('state').textContent=vip?'активна · quiet vip (∞)':active()?'активна':'не активна';
+  $('action').hidden=!!vip;
+  $('tariff').hidden=!!vip;
   $('action').textContent=active()||data.trialUsed?'Продлить':'3 дня бесплатно';
-  $('hint').textContent=active()?(data.isTrial?'пробный доступ · осталось '+days:'доступ до '+new Date(data.expiresAt).toLocaleDateString('ru-RU')):data.trialUsed?'пробные 3 дня уже были использованы, выбери тариф':'Попробуй бесплатно или выбери тариф';
+  $('hint').textContent=vip?'10 устройств · до 1 гбит/с':active()?(data.isTrial?'пробный доступ · осталось '+days:'доступ до '+new Date(data.expiresAt).toLocaleDateString('ru-RU')):data.trialUsed?'пробные 3 дня уже были использованы, выбери тариф':'Попробуй бесплатно или выбери тариф';
 }
 async function refresh(){
   if(busy||document.hidden)return;
 
   busy=true;
   try{render(await request('state'))}
-  catch{notice('Не удалось обновить статус')}
+  catch(error){
+    if(!account)$('state').textContent='статус недоступен';
+    $('hint').textContent=!tg?.initData||error.message==='403'?'открой приложение заново через бота':'не удалось обновить статус, повторим через 30 секунд';
+  }
   finally{busy=false}
 }
 $('action').onclick=async()=>{
