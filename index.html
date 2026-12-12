@@ -195,6 +195,7 @@ footer a{white-space:nowrap;flex:none;color:inherit;padding:12px 0;text-decorati
 <div class="row"><h2 id="guideTitle">как подключиться</h2><button class="icon" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div>
 <div class="row" id="os"><button>ios</button><button>android</button><button>пк / mac</button></div>
 <ol><li><a id="download" href="https://apps.apple.com/app/id6504287215" target="_blank" rel="noopener">установить happ</a></li><li><button class="gray" id="guideCopy" aria-live="polite">скопировать ссылку подписки</button></li><li id="instruction">в happ нажми «+» → «из буфера обмена», затем нажми кнопку подключения.</li></ol>
+<p>канал · <a href="https://t.me/myakoVPN" target="_blank" rel="noopener">@myakoVPN</a></p>
 
 </dialog>
 
@@ -202,7 +203,7 @@ footer a{white-space:nowrap;flex:none;color:inherit;padding:12px 0;text-decorati
 <script>
 const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;
-const config={api:'/myako',support:'https://t.me/myakoSupportBot',bot:''};
+const config={api:'/myako',support:'https://t.me/myakovpnsupportbot',bot:''};
 
 const user=tg?.initDataUnsafe?.user?.id;
 let account,busy=false,timer,reset;
